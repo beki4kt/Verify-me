@@ -372,9 +372,19 @@ class ApiService {
       'get_workspace_profile',
       params: {'p_token': _requireSessionToken()},
     );
-    return WorkspaceProfile.fromJson(
-      Map<String, dynamic>.from(response as Map),
-    );
+    final data = Map<String, dynamic>.from(response as Map);
+    final profile = WorkspaceProfile.fromJson(data);
+    // The profile is authoritative for package entitlements, so a session
+    // opened before the three-package migration still renders correctly.
+    // Older deployments do not send these keys; keep the login values then.
+    if (data.containsKey('plan_tier')) {
+      currentBusinessPlan = profile.planTier;
+    }
+    if (data.containsKey('has_cashier_module')) {
+      currentBusinessHasCashier = profile.hasCashierModule;
+      _session?.updateCashierModule(profile.hasCashierModule);
+    }
+    return profile;
   }
 
   static Future<Map<String, dynamic>> getCurrentBusiness() async {

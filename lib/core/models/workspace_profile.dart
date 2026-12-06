@@ -8,6 +8,9 @@ class WorkspaceProfile {
     required this.tipsEnabled,
     required this.overpaymentPolicy,
     required this.capabilities,
+    this.planTier = 'basic',
+    this.hasCashierModule = false,
+    this.cashierToggleAllowed = false,
   });
 
   final String useCase;
@@ -16,6 +19,9 @@ class WorkspaceProfile {
   final bool tipsEnabled;
   final String overpaymentPolicy;
   final Set<String> capabilities;
+  final String planTier;
+  final bool hasCashierModule;
+  final bool cashierToggleAllowed;
 
   bool can(String capability) => capabilities.contains(capability);
   bool get requiresReview => reviewPolicy == 'review_required';
@@ -37,6 +43,9 @@ class WorkspaceProfile {
           .where((entry) => entry.value == true)
           .map((entry) => entry.key)
           .toSet(),
+      planTier: json['plan_tier']?.toString() ?? 'basic',
+      hasCashierModule: json['has_cashier_module'] == true,
+      cashierToggleAllowed: json['cashier_toggle_allowed'] == true,
     );
   }
 }
