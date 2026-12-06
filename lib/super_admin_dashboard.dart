@@ -1074,12 +1074,12 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                           decoration: const InputDecoration(labelText: 'Plan'),
                           items: const [
                             DropdownMenuItem(
-                              value: 'starter',
-                              child: Text('Starter'),
-                            ),
-                            DropdownMenuItem(
                               value: 'basic',
                               child: Text('Basic'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'restaurant',
+                              child: Text('Restaurant'),
                             ),
                             DropdownMenuItem(value: 'pro', child: Text('Pro')),
                           ],
@@ -1213,8 +1213,11 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                   initialValue: tier,
                   decoration: const InputDecoration(labelText: 'Plan'),
                   items: const [
-                    DropdownMenuItem(value: 'starter', child: Text('Starter')),
                     DropdownMenuItem(value: 'basic', child: Text('Basic')),
+                    DropdownMenuItem(
+                      value: 'restaurant',
+                      child: Text('Restaurant'),
+                    ),
                     DropdownMenuItem(value: 'pro', child: Text('Pro')),
                   ],
                   onChanged: (value) =>

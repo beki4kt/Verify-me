@@ -5,8 +5,9 @@
 Version 1.0 is an organization-only business client. Restaurants contract with
 CHEKMI outside the mobile app and provide workspace access to their staff. The
 public production binary does not create consumer accounts or sell subscriptions.
-It displays an informational Basic/Pro comparison; an authenticated administrator
-can send a plan request to CHEKMI's protected billing/support queue. That request
+It displays an informational Basic, Restaurant and Pro comparison; an
+authenticated administrator can send a plan request to CHEKMI's protected
+billing/support queue. That request
 does not collect payment or immediately unlock digital features.
 
 Category: Business. Audience: authorized restaurant staff aged 18 or older.

@@ -67,6 +67,12 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Keeps the cached entitlement in sync after a cashier-system toggle.
+  void updateCashierModule(bool hasCashier) {
+    _hasCashier = hasCashier;
+    notifyListeners();
+  }
+
   /// Staff logout: clears the staff session but keeps the device locked to
   /// the business so the user returns to the staff login screen.
   void logoutStaff() {

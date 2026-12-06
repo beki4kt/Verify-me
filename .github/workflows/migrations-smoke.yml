@@ -89,7 +89,7 @@ jobs:
             ('record_verification_attempt'),('report_client_error'),
             ('request_business_deletion'),('request_owner_workspace'),
             ('request_tip_withdrawal'),('resolve_tip_withdrawal_request'),
-            ('set_member_capability'),('set_staff_active'),
+            ('set_member_capability'),('set_staff_active'),('set_cashier_module'),
             ('start_owner_workspace_session'),('transition_verified_ticket'),
             ('update_bank_accounts'),('update_staff_member'),
             ('update_workspace_profile')
@@ -107,4 +107,4 @@ jobs:
             echo "::error::Migrations do not define these client RPCs: $missing"
             exit 1
           fi
-          echo "All 33 client RPCs are defined by the migration chain."
+          echo "All 34 client RPCs are defined by the migration chain."

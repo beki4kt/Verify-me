@@ -4,6 +4,7 @@ import 'api_service.dart';
 import 'core/config/payment_context.dart';
 import 'core/models/workspace_profile.dart';
 import 'core/theme/app_colors.dart';
+import 'plan_catalog.dart';
 import 'workspace_accounts_screen.dart';
 import 'localization_service.dart';
 
@@ -22,8 +23,39 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
   late String _review = widget.profile.reviewPolicy;
   late bool _tips = widget.profile.tipsEnabled;
   late String _overpaymentPolicy = widget.profile.overpaymentPolicy;
+  late bool _cashierEnabled = ApiService.currentBusinessHasCashier == true;
+  bool _cashierSaving = false;
   bool _saving = false;
   String? _error;
+
+  PlanDefinition get _plan =>
+      PlanCatalog.fromTier(ApiService.currentBusinessPlan);
+
+  Future<void> _toggleCashier(bool enabled) async {
+    setState(() {
+      _cashierSaving = true;
+      _error = null;
+    });
+    try {
+      final applied = await ApiService.setCashierModule(enabled);
+      if (!mounted) return;
+      setState(() => _cashierEnabled = applied);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            applied
+                ? 'Cashier system enabled.'
+                : 'Cashier system disabled. Waiters keep verifying payments.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _cashierSaving = false);
+    }
+  }
 
   Future<void> _save() async {
     setState(() {
@@ -185,6 +217,39 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
                 : 'After the bank confirms a payment, it waits for an authorized reviewer.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (widget.profile.can('manage_workspace')) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Cashier system',
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(switch (_plan.cashierMode) {
+              CashierModuleMode.none => 'Basic covers a waiter and an admin only. Upgrade to Restaurant to add the cashier system.',
+              CashierModuleMode.included => 'Restaurant includes the cashier system and keeps it on for table settlement and cashier review.',
+              CashierModuleMode.optional => 'Pro includes the cashier system. Switch it off to run waiter verification without a cashier.',
+            }, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 4),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Enable cashier system'),
+              subtitle: Text(
+                _plan.cashierMode == CashierModuleMode.optional
+                    ? 'Your ${_plan.name} package lets you change this at any time.'
+                    : _plan.cashierMode == CashierModuleMode.included
+                    ? 'Included with ${_plan.name} and always on.'
+                    : 'Not included in ${_plan.name}.',
+              ),
+              value: _plan.hasCashierSystem && _cashierEnabled,
+              onChanged:
+                  !_plan.hasCashierSystem ||
+                      _plan.cashierMode == CashierModuleMode.included ||
+                      _cashierSaving
+                  ? null
+                  : _toggleCashier,
+            ),
+          ],
           if (widget.profile.can('manage_receiving_accounts')) ...[
             const SizedBox(height: 24),
             OutlinedButton.icon(

@@ -119,9 +119,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choose your plan'), findsOneWidget);
     expect(find.textContaining('1200 ETB'), findsOneWidget);
-    // Pro pricing is defined (ETB 3,000/month), so the plan row shows a real
-    // price instead of the old "Price arranged at activation" placeholder.
+    // All three packages are priced, so each plan row shows a real amount
+    // instead of the old "Price arranged at activation" placeholder.
+    expect(find.textContaining('2000 ETB'), findsOneWidget);
     expect(find.textContaining('3000 ETB'), findsOneWidget);
+    expect(find.textContaining('Waiter and admin only'), findsOneWidget);
+    expect(find.textContaining('Cashier system included'), findsOneWidget);
+    expect(
+      find.textContaining('Cashier system with on/off toggle'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

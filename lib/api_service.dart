@@ -191,6 +191,7 @@ class ApiService {
   static DateTime? _staffSessionExpiresAt;
   static int? currentBusinessMaxStaff;
   static bool? currentBusinessHasCashier;
+  static String? currentBusinessPlan;
   static WorkspaceProfile? currentWorkspaceProfile;
   static final Map<String, Stream<List<Map<String, dynamic>>>>
   _ticketStreamCache = {};
@@ -339,6 +340,7 @@ class ApiService {
     _resetStreamCaches();
     currentBusinessMaxStaff = (staff['max_staff_limit'] as num?)?.toInt() ?? 0;
     currentBusinessHasCashier = staff['has_cashier_module'] == true;
+    currentBusinessPlan = staff['subscription_tier']?.toString();
     _session?.startStaffSession(
       businessId: businessId,
       staffNumber: staffNumber,
@@ -370,9 +372,19 @@ class ApiService {
       'get_workspace_profile',
       params: {'p_token': _requireSessionToken()},
     );
-    return WorkspaceProfile.fromJson(
-      Map<String, dynamic>.from(response as Map),
-    );
+    final data = Map<String, dynamic>.from(response as Map);
+    final profile = WorkspaceProfile.fromJson(data);
+    // The profile is authoritative for package entitlements, so a session
+    // opened before the three-package migration still renders correctly.
+    // Older deployments do not send these keys; keep the login values then.
+    if (data.containsKey('plan_tier')) {
+      currentBusinessPlan = profile.planTier;
+    }
+    if (data.containsKey('has_cashier_module')) {
+      currentBusinessHasCashier = profile.hasCashierModule;
+      _session?.updateCashierModule(profile.hasCashierModule);
+    }
+    return profile;
   }
 
   static Future<Map<String, dynamic>> getCurrentBusiness() async {
@@ -452,6 +464,28 @@ class ApiService {
     );
   }
 
+  /// Turns the cashier system on or off for the current workspace.
+  ///
+  /// The server owns the rule: Basic has no cashier system, Restaurant always
+  /// keeps it on, and only Pro may switch it off.
+  static Future<bool> setCashierModule(bool enabled) async {
+    final token = _staffSessionToken;
+    if (token == null) {
+      throw Exception('Sign in to change the cashier system.');
+    }
+    final result = await _supabase.rpc(
+      'set_cashier_module',
+      params: {'p_token': token, 'p_enabled': enabled},
+    );
+    final hasCashier = result is Map && result['has_cashier_module'] == true;
+    currentBusinessHasCashier = hasCashier;
+    if (result is Map && result['plan_tier'] != null) {
+      currentBusinessPlan = result['plan_tier'].toString();
+    }
+    _session?.updateCashierModule(hasCashier);
+    return hasCashier;
+  }
+
   static Future<void> logoutStaff() async {
     final token = _staffSessionToken;
     if (token != null) {
@@ -468,6 +502,7 @@ class ApiService {
     currentUserRole = null;
     currentBusinessMaxStaff = null;
     currentBusinessHasCashier = null;
+    currentBusinessPlan = null;
     currentWorkspaceProfile = null;
     _session?.logoutStaff();
   }
@@ -481,6 +516,7 @@ class ApiService {
     currentUserRole = null;
     currentBusinessMaxStaff = null;
     currentBusinessHasCashier = null;
+    currentBusinessPlan = null;
     currentWorkspaceProfile = null;
     _session?.logoutStaff();
     _session?.unbind();
