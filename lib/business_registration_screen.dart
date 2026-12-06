@@ -164,7 +164,9 @@ class _BusinessRegistrationScreenState
     reference = workflow.reference;
     team = workflow.team;
     review = workflow.review;
-    if (team) plan = 'pro';
+    if (team && plan == PlanCatalog.basic.id) {
+      plan = PlanCatalog.restaurant.id;
+    }
   }
 
   void _next() {
@@ -372,6 +374,7 @@ class _BusinessRegistrationScreenState
     required String title,
     required bool selected,
     required VoidCallback onTap,
+    String? subtitle,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Semantics(
@@ -395,9 +398,24 @@ class _BusinessRegistrationScreenState
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            color: EntryColors.muted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 Icon(
@@ -489,7 +507,9 @@ class _BusinessRegistrationScreenState
           onSelectionChanged: (value) {
             setState(() {
               team = value.first;
-              if (team) plan = 'pro';
+              if (team && plan == PlanCatalog.basic.id) {
+                plan = PlanCatalog.restaurant.id;
+              }
             });
             _saveDraft();
           },
@@ -566,10 +586,15 @@ class _BusinessRegistrationScreenState
           title: item.priceFor(period) == null
               ? '${item.name} · Price arranged at activation'
               : '${item.name} · ${item.priceFor(period)} ETB / ${period == BillingPeriod.monthly ? 'month' : '3 months'}',
+          subtitle: item.hasUnlimitedStaff
+              ? '${item.cashierSummary} · unlimited staff'
+              : '${item.cashierSummary} · ${item.staffLimit} seats',
           selected: item.id == plan,
           onTap: () {
-            if (team && item.id == 'basic') {
-              setState(() => error = 'A team needs the Pro plan.');
+            if (team && item.id == PlanCatalog.basic.id) {
+              setState(
+                () => error = 'Basic is a waiter and an admin only. Choose Restaurant or Pro to add a team.',
+              );
               return;
             }
             setState(() {

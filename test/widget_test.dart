@@ -238,7 +238,7 @@ void main() {
     );
   });
 
-  testWidgets('pricing is one animated Basic or Pro decision surface', (
+  testWidgets('pricing is one animated three-package decision surface', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 1800);
@@ -260,16 +260,24 @@ void main() {
     expect(find.text('PLANS'), findsOneWidget);
     expect(find.text('Choose a plan'), findsOneWidget);
     expect(find.text('Basic'), findsWidgets);
+    expect(find.text('Restaurant'), findsWidgets);
     expect(find.text('Pro'), findsWidgets);
+    expect(find.text('BASIC'), findsOneWidget);
+    expect(find.text('RESTAURANT'), findsOneWidget);
     expect(find.text('PRO'), findsOneWidget);
     expect(find.text('1200 ETB'), findsOneWidget);
-    expect(find.text('Reports · analytics'), findsOneWidget);
+    expect(find.text('2000 ETB'), findsOneWidget);
+    expect(find.text('3000 ETB'), findsOneWidget);
+    expect(find.text('Admin + 1 waiter'), findsOneWidget);
+    expect(find.text('No cashier system'), findsOneWidget);
+    expect(find.text('Cashier always on'), findsOneWidget);
+    expect(find.text('Cashier on/off toggle'), findsOneWidget);
 
     await tester.tap(find.textContaining('3 months').first);
     await tester.pumpAndSettle();
 
     expect(find.text('3000 ETB'), findsOneWidget);
-    expect(find.textContaining('Save 600 ETB'), findsOneWidget);
+    expect(find.textContaining('Save 600 ETB'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

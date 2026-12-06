@@ -233,7 +233,7 @@ class _IPhoneBusinessGatewayScreenState
                                   icon: CupertinoIcons.layers_alt_fill,
                                   color: const Color(0xFF06B6D4),
                                   title: 'Plans',
-                                  subtitle: 'Compare Basic and Pro',
+                                  subtitle: 'Compare Basic, Restaurant and Pro',
                                   onTap: () => _open(const PricingScreen()),
                                 ),
                             ],

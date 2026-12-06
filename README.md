@@ -65,9 +65,18 @@ between English and Amharic and preview both light and dark themes.
 
 ## Pricing, support, and privacy
 
-Pricing is presented as one animated Basic-or-Pro decision screen. Signed-in
-restaurants can submit the selected plan and billing period directly to the
-protected owner queue. Every staff dashboard also links to Help & Privacy for
+Pricing is presented as one animated three-package decision screen:
+
+| Package | Who it is for | Cashier system |
+| --- | --- | --- |
+| **Basic** | One waiter and the owner admin (2 seats, 2,500 verifications/month) | Not included |
+| **Restaurant** | One venue with a waiter, cashier and table workflow (up to 10 seats) | Included and always on |
+| **Pro** | Teams that need every workflow (unlimited seats) | Included, with an on/off toggle |
+
+Signed-in restaurants can submit the selected package and billing period
+directly to the protected owner queue. The server derives seat limits and the
+cashier entitlement from the package, and only Pro may switch the cashier
+system off; Basic cannot enable it and Restaurant cannot disable it. Every staff dashboard also links to Help & Privacy for
 tenant-scoped support cases and versioned legal consent; restaurant admins can
 submit an audited account-deletion request for owner and retention review.
 

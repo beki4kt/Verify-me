@@ -95,7 +95,7 @@ class _PricingScreenState extends State<PricingScreen> {
   }
 
   Widget _decisionSurface() => GlassPanel(
-    accent: _selectedPlan.recommended ? AppColors.primary : AppColors.aqua,
+    accent: _planAccent(_selectedPlan),
     padding: const EdgeInsets.all(AppSpacing.xl),
     child: Column(
       children: [
@@ -105,33 +105,49 @@ class _PricingScreenState extends State<PricingScreen> {
         const SizedBox(height: AppSpacing.xl),
         LayoutBuilder(
           builder: (context, constraints) {
-            final basic = _PlanChoice(
-              plan: PlanCatalog.basic,
-              period: _period,
-              selected: _selectedPlan.id == PlanCatalog.basic.id,
-              onTap: () => setState(() => _selectedPlan = PlanCatalog.basic),
-            );
-            final pro = _PlanChoice(
-              plan: PlanCatalog.pro,
-              period: _period,
-              selected: _selectedPlan.id == PlanCatalog.pro.id,
-              onTap: () => setState(() => _selectedPlan = PlanCatalog.pro),
-            );
-            if (constraints.maxWidth >= 760) {
+            final choices = [
+              for (final (index, plan) in PlanCatalog.all.indexed)
+                _PlanChoice(
+                  plan: plan,
+                  index: index,
+                  period: _period,
+                  selected: _selectedPlan.id == plan.id,
+                  onTap: () => setState(() => _selectedPlan = plan),
+                ),
+            ];
+            if (constraints.maxWidth >= 1000) {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: basic),
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(child: pro),
+                  for (final (index, choice) in choices.indexed) ...[
+                    if (index > 0) const SizedBox(width: AppSpacing.lg),
+                    Expanded(child: choice),
+                  ],
+                ],
+              );
+            }
+            if (constraints.maxWidth >= 620) {
+              return Column(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: choices[0]),
+                      const SizedBox(width: AppSpacing.lg),
+                      Expanded(child: choices[1]),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  choices[2],
                 ],
               );
             }
             return Column(
               children: [
-                basic,
-                const SizedBox(height: AppSpacing.lg),
-                pro,
+                for (final (index, choice) in choices.indexed) ...[
+                  if (index > 0) const SizedBox(height: AppSpacing.lg),
+                  choice,
+                ],
               ],
             );
           },
@@ -154,7 +170,7 @@ class _PricingScreenState extends State<PricingScreen> {
       GradientText(
         AppVariant.usesMinimalCopy
             ? 'Choose a plan'
-            : 'Two plans. One clear choice.',
+            : 'Three packages. One clear choice.',
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.displaySmall?.copyWith(
           fontSize: MediaQuery.sizeOf(context).width < 520 ? 30 : 40,
@@ -165,7 +181,7 @@ class _PricingScreenState extends State<PricingScreen> {
       if (!AppVariant.usesMinimalCopy) ...[
         const SizedBox(height: 8),
         Text(
-          'Start small with Basic, or choose Pro for the complete business command center.',
+          'Start with Basic for a waiter and an admin, add the cashier system with Restaurant, or run everything with Pro.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyLarge,
         ).animate().fadeIn(delay: 180.ms),
@@ -208,13 +224,10 @@ class _PricingScreenState extends State<PricingScreen> {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: (_selectedPlan.recommended ? AppColors.primary : AppColors.aqua)
-            .withValues(alpha: .10),
+        color: _planAccent(_selectedPlan).withValues(alpha: .10),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color:
-              (_selectedPlan.recommended ? AppColors.primary : AppColors.aqua)
-                  .withValues(alpha: .28),
+          color: _planAccent(_selectedPlan).withValues(alpha: .28),
         ),
       ),
       child: LayoutBuilder(
@@ -374,306 +387,277 @@ class _PricingScreenState extends State<PricingScreen> {
 class _PlanChoice extends StatelessWidget {
   const _PlanChoice({
     required this.plan,
+    required this.index,
     required this.period,
     required this.selected,
     required this.onTap,
   });
 
   final PlanDefinition plan;
+  final int index;
   final BillingPeriod period;
   final bool selected;
   final VoidCallback onTap;
 
-  static const _basicFeatures = [
-    '2,500 verifications each month',
-    '1 staff seat and all 6 providers',
-    'Receipt scanning and payment tracking',
-    'Recent transaction history',
-  ];
-
-  static const _proFeatures = [
-    'Unlimited verifications and staff',
-    'Daily revenue reports and bank analytics',
-    'Cashier controls and tip payouts',
-    'Evidence archive and priority support',
-  ];
-
-  static const _minimalBasicFeatures = [
-    '2,500 checks / month',
-    '1 staff · 6 providers',
-    'Scan · payments · history',
-  ];
-
-  static const _minimalProFeatures = [
-    'Unlimited checks · staff',
-    'Reports · analytics',
-    'Cashier · tips · support',
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final accent = plan.recommended ? AppColors.primary : AppColors.aqua;
+    final accent = _planAccent(plan);
     final price = plan.priceFor(period);
     final savings = period == BillingPeriod.quarterly
         ? plan.quarterlySavingsEtb
         : null;
     final features = AppVariant.usesMinimalCopy
-        ? (plan.recommended ? _minimalProFeatures : _minimalBasicFeatures)
-        : (plan.recommended ? _proFeatures : _basicFeatures);
+        ? plan.shortHighlights
+        : plan.highlights;
     return Semantics(
-          button: true,
-          selected: selected,
-          label: 'Choose ${plan.name}',
-          child: AnimatedScale(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutBack,
-            scale: plan.recommended
-                ? (selected ? 1.025 : 1.005)
-                : (selected ? 1 : .975),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-              decoration: BoxDecoration(
-                color: selected
-                    ? accent.withValues(alpha: .105)
-                    : Theme.of(context).colorScheme.surface
-                          .withValues(alpha: .38),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: selected || plan.recommended
-                      ? accent.withValues(alpha: selected ? .82 : .52)
-                      : Theme.of(context).colorScheme.outline
-                            .withValues(alpha: .16),
-                  width: plan.recommended ? 2 : (selected ? 1.5 : 1),
-                ),
-                boxShadow: selected || plan.recommended
-                    ? [
-                        BoxShadow(
-                          color: accent.withValues(
-                            alpha: plan.recommended ? .30 : .16,
-                          ),
-                          blurRadius: plan.recommended ? 46 : 30,
-                          spreadRadius: plan.recommended ? -8 : -6,
-                          offset: const Offset(0, 16),
-                        ),
-                        if (plan.recommended)
-                          BoxShadow(
-                            color: AppColors.aqua.withValues(alpha: .10),
-                            blurRadius: 40,
-                            spreadRadius: -12,
-                            offset: const Offset(10, 8),
-                          ),
-                      ]
-                    : null,
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onTap,
-                  borderRadius: BorderRadius.circular(26),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+      button: true,
+      selected: selected,
+      label: 'Choose ${plan.name}',
+      child: AnimatedScale(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutBack,
+        scale: plan.recommended
+            ? (selected ? 1.025 : 1.005)
+            : (selected ? 1 : .975),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: selected
+                ? accent.withValues(alpha: .105)
+                : Theme.of(context).colorScheme.surface.withValues(alpha: .38),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: selected || plan.recommended
+                  ? accent.withValues(alpha: selected ? .82 : .52)
+                  : Theme.of(context).colorScheme.outline
+                        .withValues(alpha: .16),
+              width: plan.recommended ? 2 : (selected ? 1.5 : 1),
+            ),
+            boxShadow: selected || plan.recommended
+                ? [
+                    BoxShadow(
+                      color: accent.withValues(
+                        alpha: plan.recommended ? .30 : .16,
+                      ),
+                      blurRadius: plan.recommended ? 46 : 30,
+                      spreadRadius: plan.recommended ? -8 : -6,
+                      offset: const Offset(0, 16),
+                    ),
+                    if (plan.recommended)
+                      BoxShadow(
+                        color: AppColors.aqua.withValues(alpha: .10),
+                        blurRadius: 40,
+                        spreadRadius: -12,
+                        offset: const Offset(10, 8),
+                      ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(26),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 280),
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: plan.recommended
-                                      ? const [
-                                          AppColors.primary,
-                                          AppColors.pink,
-                                        ]
-                                      : const [
-                                          AppColors.aqua,
-                                          AppColors.brandBlue,
-                                        ],
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: selected
-                                    ? [
-                                        BoxShadow(
-                                          color: accent.withValues(alpha: .25),
-                                          blurRadius: 18,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Icon(
-                                plan.recommended
-                                    ? AppIcons.premium
-                                    : AppIcons.quickAction,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    plan.name,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineSmall,
-                                  ),
-                                  if (!AppVariant.usesMinimalCopy)
-                                    Text(
-                                      plan.recommended
-                                          ? 'Complete operations'
-                                          : 'Verification essentials',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                ],
-                              ),
-                            ),
-                            if (plan.recommended)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [AppColors.primary, AppColors.pink],
-                                  ),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  AppVariant.usesMinimalCopy
-                                      ? 'PRO'
-                                      : 'BEST CHOICE',
-                                  style: AppTypography.microLabel(
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        AnimatedSwitcher(
+                        AnimatedContainer(
                           duration: const Duration(milliseconds: 280),
-                          transitionBuilder: (child, animation) =>
-                              FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: Tween(
-                                    begin: .94,
-                                    end: 1.0,
-                                  ).animate(animation),
-                                  child: child,
-                                ),
-                              ),
-                          child: price == null
-                              ? Column(
-                                  key: ValueKey('${plan.id}-${period.name}'),
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Tailored',
-                                      style: AppTypography.money(
-                                        size: 34,
-                                        color: accent,
-                                      ),
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: _planGradient(plan),
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: selected
+                                ? [
+                                    BoxShadow(
+                                      color: accent.withValues(alpha: .25),
+                                      blurRadius: 18,
                                     ),
-                                    Text(
-                                      'Sized to your business',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                  ],
-                                )
-                              : Column(
-                                  key: ValueKey('${plan.id}-${period.name}'),
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '$price ETB',
-                                      style: AppTypography.money(
-                                        size: 34,
-                                        color: accent,
-                                      ),
-                                    ),
-                                    Text(
-                                      period == BillingPeriod.monthly
-                                          ? 'per month'
-                                          : 'for 3 months',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                    if (savings != null && savings > 0) ...[
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        'Save $savings ETB',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelLarge
-                                            ?.copyWith(
-                                              color: AppColors.success,
-                                            ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                                  ]
+                                : null,
+                          ),
+                          child: Icon(_planIcon(plan), color: Colors.white),
                         ),
-                        const SizedBox(height: AppSpacing.lg),
-                        for (final feature in features) ...[
-                          _FeatureLine(label: feature, accent: accent),
-                          const SizedBox(height: 10),
-                        ],
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: selected ? accent : Colors.transparent,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: accent, width: 2),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                plan.name,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
                               ),
-                              child: selected
-                                  ? const Icon(
-                                      AppIcons.check,
-                                      color: Colors.white,
-                                      size: 15,
+                              if (!AppVariant.usesMinimalCopy)
+                                Text(
+                                  plan.tagline,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (plan.badge != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: plan.recommended
+                                  ? const LinearGradient(
+                                      colors: [
+                                        AppColors.primary,
+                                        AppColors.pink,
+                                      ],
                                     )
                                   : null,
+                              color: plan.recommended
+                                  ? null
+                                  : accent.withValues(alpha: .16),
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                            const SizedBox(width: 9),
-                            Text(
-                              selected
-                                  ? 'SELECTED'
-                                  : (AppVariant.usesMinimalCopy
-                                        ? 'SELECT'
-                                        : 'TAP TO SELECT'),
-                              style: AppTypography.microLabel(color: accent),
+                            child: Text(
+                              AppVariant.usesMinimalCopy
+                                  ? plan.name.toUpperCase()
+                                  : plan.badge!,
+                              style: AppTypography.microLabel(
+                                color: plan.recommended ? Colors.white : accent,
+                              ),
                             ),
-                          ],
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween(begin: .94, end: 1.0).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: price == null
+                          ? Column(
+                              key: ValueKey('${plan.id}-${period.name}'),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Tailored',
+                                  style: AppTypography.money(
+                                    size: 34,
+                                    color: accent,
+                                  ),
+                                ),
+                                Text(
+                                  'Sized to your business',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            )
+                          : Column(
+                              key: ValueKey('${plan.id}-${period.name}'),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$price ETB',
+                                  style: AppTypography.money(
+                                    size: 34,
+                                    color: accent,
+                                  ),
+                                ),
+                                Text(
+                                  period == BillingPeriod.monthly
+                                      ? 'per month'
+                                      : 'for 3 months',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                if (savings != null && savings > 0) ...[
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    'Save $savings ETB',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(color: AppColors.success),
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    for (final feature in features) ...[
+                      _FeatureLine(label: feature, accent: accent),
+                      const SizedBox(height: 10),
+                    ],
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: selected ? accent : Colors.transparent,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: accent, width: 2),
+                          ),
+                          child: selected
+                              ? const Icon(
+                                  AppIcons.check,
+                                  color: Colors.white,
+                                  size: 15,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 9),
+                        Text(
+                          selected
+                              ? 'SELECTED'
+                              : (AppVariant.usesMinimalCopy
+                                    ? 'SELECT'
+                                    : 'TAP TO SELECT'),
+                          style: AppTypography.microLabel(color: accent),
                         ),
                       ],
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
-        )
-        .animate()
-        .fadeIn(delay: (plan.recommended ? 340 : 280).ms)
-        .slideX(begin: plan.recommended ? .05 : -.05, end: 0);
+        ),
+      ),
+    ).animate().fadeIn(delay: (280 + index * 60).ms).slideY(begin: .06, end: 0);
   }
 }
+
+Color _planAccent(PlanDefinition plan) => switch (plan.id) {
+  'restaurant' => AppColors.primary,
+  'pro' => AppColors.pink,
+  _ => AppColors.aqua,
+};
+
+IconData _planIcon(PlanDefinition plan) => switch (plan.id) {
+  'restaurant' => AppIcons.restaurant,
+  'pro' => AppIcons.premium,
+  _ => AppIcons.quickAction,
+};
+
+List<Color> _planGradient(PlanDefinition plan) => switch (plan.id) {
+  'restaurant' => const [AppColors.primary, AppColors.pink],
+  'pro' => const [AppColors.pink, AppColors.primary],
+  _ => const [AppColors.aqua, AppColors.brandBlue],
+};
 
 class _FeatureLine extends StatelessWidget {
   const _FeatureLine({required this.label, required this.accent});

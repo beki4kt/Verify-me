@@ -191,6 +191,7 @@ class ApiService {
   static DateTime? _staffSessionExpiresAt;
   static int? currentBusinessMaxStaff;
   static bool? currentBusinessHasCashier;
+  static String? currentBusinessPlan;
   static WorkspaceProfile? currentWorkspaceProfile;
   static final Map<String, Stream<List<Map<String, dynamic>>>>
   _ticketStreamCache = {};
@@ -339,6 +340,7 @@ class ApiService {
     _resetStreamCaches();
     currentBusinessMaxStaff = (staff['max_staff_limit'] as num?)?.toInt() ?? 0;
     currentBusinessHasCashier = staff['has_cashier_module'] == true;
+    currentBusinessPlan = staff['subscription_tier']?.toString();
     _session?.startStaffSession(
       businessId: businessId,
       staffNumber: staffNumber,
@@ -452,6 +454,28 @@ class ApiService {
     );
   }
 
+  /// Turns the cashier system on or off for the current workspace.
+  ///
+  /// The server owns the rule: Basic has no cashier system, Restaurant always
+  /// keeps it on, and only Pro may switch it off.
+  static Future<bool> setCashierModule(bool enabled) async {
+    final token = _staffSessionToken;
+    if (token == null) {
+      throw Exception('Sign in to change the cashier system.');
+    }
+    final result = await _supabase.rpc(
+      'set_cashier_module',
+      params: {'p_token': token, 'p_enabled': enabled},
+    );
+    final hasCashier = result is Map && result['has_cashier_module'] == true;
+    currentBusinessHasCashier = hasCashier;
+    if (result is Map && result['plan_tier'] != null) {
+      currentBusinessPlan = result['plan_tier'].toString();
+    }
+    _session?.updateCashierModule(hasCashier);
+    return hasCashier;
+  }
+
   static Future<void> logoutStaff() async {
     final token = _staffSessionToken;
     if (token != null) {
@@ -468,6 +492,7 @@ class ApiService {
     currentUserRole = null;
     currentBusinessMaxStaff = null;
     currentBusinessHasCashier = null;
+    currentBusinessPlan = null;
     currentWorkspaceProfile = null;
     _session?.logoutStaff();
   }
@@ -481,6 +506,7 @@ class ApiService {
     currentUserRole = null;
     currentBusinessMaxStaff = null;
     currentBusinessHasCashier = null;
+    currentBusinessPlan = null;
     currentWorkspaceProfile = null;
     _session?.logoutStaff();
     _session?.unbind();
