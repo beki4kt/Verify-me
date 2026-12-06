@@ -116,14 +116,16 @@ class _PricingScreenState extends State<PricingScreen> {
                 ),
             ];
             if (constraints.maxWidth >= 1000) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (index, choice) in choices.indexed) ...[
-                    if (index > 0) const SizedBox(width: AppSpacing.lg),
-                    Expanded(child: choice),
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, choice) in choices.indexed) ...[
+                      if (index > 0) const SizedBox(width: AppSpacing.lg),
+                      Expanded(child: choice),
+                    ],
                   ],
-                ],
+                ),
               );
             }
             if (constraints.maxWidth >= 620) {
@@ -190,27 +192,31 @@ class _PricingScreenState extends State<PricingScreen> {
   );
 
   Widget _billingPicker() => Center(
-    child: Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: .58),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: .18),
-        ),
-      ),
-      child: SegmentedButton<BillingPeriod>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: BillingPeriod.monthly, label: Text('Monthly')),
-          ButtonSegment(
-            value: BillingPeriod.quarterly,
-            label: Text('3 months · SAVE'),
-            icon: Icon(AppIcons.savings),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: .58),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: .18),
           ),
-        ],
-        selected: {_period},
-        onSelectionChanged: (value) => setState(() => _period = value.first),
+        ),
+        child: SegmentedButton<BillingPeriod>(
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: BillingPeriod.monthly, label: Text('Monthly')),
+            ButtonSegment(
+              value: BillingPeriod.quarterly,
+              label: Text('3 months'),
+              icon: Icon(AppIcons.savings),
+            ),
+          ],
+          selected: {_period},
+          onSelectionChanged: (value) => setState(() => _period = value.first),
+        ),
       ),
     ),
   ).animate().fadeIn(delay: 220.ms).slideY(begin: .1, end: 0);
@@ -220,6 +226,7 @@ class _PricingScreenState extends State<PricingScreen> {
         ApiService.currentBusinessId != null &&
         ApiService.currentUserRole != null;
     return AnimatedContainer(
+      width: double.infinity,
       duration: const Duration(milliseconds: 320),
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -491,11 +498,16 @@ class _PlanChoice extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                plan.name,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  plan.name,
+                                  maxLines: 1,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall,
+                                ),
                               ),
                               if (!AppVariant.usesMinimalCopy)
                                 Text(
@@ -527,7 +539,7 @@ class _PlanChoice extends StatelessWidget {
                             ),
                             child: Text(
                               AppVariant.usesMinimalCopy
-                                  ? plan.name.toUpperCase()
+                                  ? (plan.shortBadge ?? plan.badge!)
                                   : plan.badge!,
                               style: AppTypography.microLabel(
                                 color: plan.recommended ? Colors.white : accent,

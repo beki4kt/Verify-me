@@ -43,6 +43,7 @@ class PlanDefinition {
     required this.shortHighlights,
     this.recommended = false,
     this.badge,
+    this.shortBadge,
   });
 
   final String id;
@@ -64,6 +65,9 @@ class PlanDefinition {
   final List<String> shortHighlights;
   final bool recommended;
   final String? badge;
+
+  /// Badge text that fits the narrow single-column card.
+  final String? shortBadge;
 
   bool get hasUnlimitedVerifications => verificationLimit == null;
   bool get hasUnlimitedStaff => staffLimit == null;
@@ -113,6 +117,7 @@ class PlanCatalog {
     quarterlyPriceEtb: 3000,
     cashierMode: CashierModuleMode.none,
     badge: 'STARTER',
+    shortBadge: 'STARTER',
     highlights: [
       '2,500 verifications each month',
       'Admin plus one waiter seat',
@@ -143,6 +148,7 @@ class PlanCatalog {
     cashierMode: CashierModuleMode.included,
     recommended: true,
     badge: 'MOST POPULAR',
+    shortBadge: 'POPULAR',
     highlights: [
       'Unlimited verifications',
       'Up to 10 staff seats',
@@ -176,6 +182,7 @@ class PlanCatalog {
     quarterlyPriceEtb: 8100,
     cashierMode: CashierModuleMode.optional,
     badge: 'COMPLETE',
+    shortBadge: 'COMPLETE',
     highlights: [
       'Unlimited verifications and staff',
       'Cashier system with an on/off toggle',
