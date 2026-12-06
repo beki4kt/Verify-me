@@ -1,0 +1,110 @@
+name: Full migration chain smoke test
+
+# Applies base_schema.sql plus every dated migration to a fresh local Supabase
+# stack, then proves the objects the Flutter client depends on actually exist.
+# This is the provisioning gate: a migration that only works on an already
+# upgraded database fails here.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/migrations-*']
+
+permissions:
+  contents: read
+
+env:
+  PGHOST: 127.0.0.1
+  PGPORT: '54322'
+  PGUSER: postgres
+  PGPASSWORD: postgres
+  PGDATABASE: postgres
+
+jobs:
+  full-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Prepare fresh project from base schema plus every migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE"
+          work="$RUNNER_TEMP/chekmi-migrations"
+          mkdir -p "$work"
+          cd "$work"
+          supabase init
+          mkdir -p supabase/migrations
+          cp "$root/supabase/base_schema.sql" supabase/migrations/202607010001_base_schema.sql
+          count=0
+          for migration in "$root"/supabase/migrations/*.sql; do
+            cp "$migration" "supabase/migrations/$(basename "$migration")"
+            count=$((count + 1))
+          done
+          echo "Migration chain: base schema + $count dated migrations."
+          cp "$root/supabase/seed.sql" supabase/seed.sql
+      - name: Start local Supabase and apply the whole chain
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/chekmi-migrations"
+          supabase start
+      - name: Install psql
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+      - name: Assert required tables, storage bucket and policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/staging_schema_assertions.sql"
+      - name: Reconcile catalog checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/master_schema_catalog_checks.sql"
+      - name: Assert every RPC the Flutter client calls exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=$(psql -X -t -A <<'SQL'
+          with expected(name) as (values
+            ('accept_legal_document'),('allocate_payment_tip'),
+            ('change_current_admin_password'),('create_staff_member'),
+            ('delete_current_staff_account'),('get_current_business'),
+            ('get_receipt_image'),('get_verified_receipt_detail'),
+            ('get_workspace_profile'),('list_business_audit_events'),
+            ('list_my_legal_consents'),('list_my_support_cases'),
+            ('list_workspace_members'),('login_staff'),('logout_staff'),
+            ('lookup_business'),('my_owner_registration'),('open_support_case'),
+            ('owner_historical_receipt_detail'),('owner_historical_receipts'),
+            ('record_verification_attempt'),('report_client_error'),
+            ('request_business_deletion'),('request_owner_workspace'),
+            ('request_tip_withdrawal'),('resolve_tip_withdrawal_request'),
+            ('set_member_capability'),('set_staff_active'),
+            ('start_owner_workspace_session'),('transition_verified_ticket'),
+            ('update_bank_accounts'),('update_staff_member'),
+            ('update_workspace_profile')
+          )
+          select coalesce(string_agg(expected.name, ', '), '')
+          from expected
+          where not exists (
+            select 1 from pg_proc p
+            join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname = expected.name
+          );
+          SQL
+          )
+          if [[ -n "$missing" ]]; then
+            echo "::error::Migrations do not define these client RPCs: $missing"
+            exit 1
+          fi
+          echo "All 33 client RPCs are defined by the migration chain."
