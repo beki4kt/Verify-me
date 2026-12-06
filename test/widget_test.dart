@@ -262,9 +262,9 @@ void main() {
     expect(find.text('Basic'), findsWidgets);
     expect(find.text('Restaurant'), findsWidgets);
     expect(find.text('Pro'), findsWidgets);
-    expect(find.text('BASIC'), findsOneWidget);
-    expect(find.text('RESTAURANT'), findsOneWidget);
-    expect(find.text('PRO'), findsOneWidget);
+    expect(find.text('STARTER'), findsOneWidget);
+    expect(find.text('POPULAR'), findsOneWidget);
+    expect(find.text('COMPLETE'), findsOneWidget);
     expect(find.text('1200 ETB'), findsOneWidget);
     expect(find.text('2000 ETB'), findsOneWidget);
     expect(find.text('3000 ETB'), findsOneWidget);
